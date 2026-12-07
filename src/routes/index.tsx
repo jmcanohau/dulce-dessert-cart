@@ -3,7 +3,12 @@ import { useMemo, useState } from "react";
 import {
   Bell, Check, ChevronLeft, Clock, Heart, Home, MapPin, Minus, Plus, Search, ShoppingBag, Star, User, X,
 } from "lucide-react";
-import { cartTotals, categories, FREE_DELIVERY_FROM, money, products, type Category, type Product } from "@/lib/menu";
+import {
+  cartTotals, categories, FREE_DELIVERY_FROM, isSelectionValid, lineKey, money, products, selectionLabel, unitPrice,
+  type Category, type OptionGroup, type Product, type Selection,
+} from "@/lib/menu";
+
+type Line = { key: string; product: Product; sel: Selection; qty: number };
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,22 +29,27 @@ type Tab = "inicio" | "favoritos" | "pedidos" | "perfil";
 function App() {
   const [cat, setCat] = useState<Category>("Todos");
   const [query, setQuery] = useState("");
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Line[]>([]);
   const [favs, setFavs] = useState<string[]>([]);
   const [selected, setSelected] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [ordered, setOrdered] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
 
-  const items = products.filter((p) => (cart[p.id] ?? 0) > 0).map((p) => ({ ...p, qty: cart[p.id] ?? 0 }));
+  const items = cart.map((l) => ({ ...l, price: unitPrice(l.product, l.sel) }));
   const totals = cartTotals(items);
   const count = items.reduce((s, i) => s + i.qty, 0);
 
-  const add = (id: string, n = 1) =>
+  const addLine = (product: Product, sel: Selection, n: number) =>
     setCart((c) => {
-      const q = Math.max(0, (c[id] ?? 0) + n);
-      return { ...c, [id]: q };
+      const key = lineKey(product, sel);
+      const found = c.find((l) => l.key === key);
+      if (found) return c.map((l) => (l.key === key ? { ...l, qty: l.qty + n } : l));
+      return [...c, { key, product, sel, qty: n }];
     });
+  const changeQty = (key: string, n: number) =>
+    setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: l.qty + n } : l)).filter((l) => l.qty > 0));
+  const quickAdd = (p: Product) => (p.options?.length ? setSelected(p) : addLine(p, {}, 1));
   const toggleFav = (id: string) => setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
   const list = useMemo(
@@ -144,7 +154,7 @@ function App() {
                         <span className="font-bold">{money(p.price)}</span>
                         <button
                           aria-label={`Agregar ${p.name}`}
-                          onClick={() => add(p.id)}
+                          onClick={() => quickAdd(p)}
                           className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground active:scale-90"
                         >
                           <Plus className="size-4" />
@@ -188,37 +198,17 @@ function App() {
         </nav>
 
         {selected && (
-          <Sheet onClose={() => setSelected(null)}>
-            <div className="relative">
-              <img src={selected.image} alt={selected.name} className="aspect-[4/3] w-full rounded-t-[2rem] object-cover" />
-              <button aria-label="Cerrar" onClick={() => setSelected(null)} className="absolute top-4 left-4 grid size-10 place-items-center rounded-full bg-card">
-                <ChevronLeft className="size-5" />
-              </button>
-              <button aria-label="Favorito" onClick={() => toggleFav(selected.id)} className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-card">
-                <Heart className={`size-5 ${favs.includes(selected.id) ? "fill-primary text-primary" : ""}`} />
-              </button>
-            </div>
-            <div className="p-6">
-              <h2 className="font-display text-2xl font-semibold">{selected.name}</h2>
-              <p className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1"><Star className="size-4 fill-accent text-accent" /> {selected.rating}</span>
-                <span className="flex items-center gap-1"><Clock className="size-4" /> {selected.time}</span>
-              </p>
-              <p className="mt-4 text-muted-foreground">{selected.description}</p>
-              <div className="mt-6 flex items-center gap-4">
-                <Stepper qty={cart[selected.id] ?? 0} onChange={(n) => add(selected.id, n)} />
-                <button
-                  onClick={() => {
-                    if (!cart[selected.id]) add(selected.id);
-                    setSelected(null);
-                  }}
-                  className="flex-1 rounded-2xl bg-primary py-4 font-bold text-primary-foreground"
-                >
-                  {cart[selected.id] ? "Listo" : `Agregar · ${money(selected.price)}`}
-                </button>
-              </div>
-            </div>
-          </Sheet>
+          <ProductSheet
+            key={selected.id}
+            product={selected}
+            fav={favs.includes(selected.id)}
+            onFav={() => toggleFav(selected.id)}
+            onClose={() => setSelected(null)}
+            onAdd={(sel, qty) => {
+              addLine(selected, sel, qty);
+              setSelected(null);
+            }}
+          />
         )}
 
         {cartOpen && (
@@ -232,13 +222,16 @@ function App() {
               </div>
               <ul className="mt-4 space-y-3">
                 {items.map((i) => (
-                  <li key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                    <img src={i.image} alt="" className="size-14 rounded-2xl object-cover" />
+                  <li key={i.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                    <img src={i.product.image} alt="" className="size-14 rounded-2xl object-cover" />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{i.name}</p>
+                      <p className="truncate font-semibold">{i.product.name}</p>
+                      {selectionLabel(i.product, i.sel) && (
+                        <p className="truncate text-xs text-muted-foreground">{selectionLabel(i.product, i.sel)}</p>
+                      )}
                       <p className="text-sm text-muted-foreground">{money(i.price * i.qty)}</p>
                     </div>
-                    <Stepper qty={i.qty} onChange={(n) => add(i.id, n)} small />
+                    <Stepper qty={i.qty} onChange={(n) => changeQty(i.key, n)} small />
                   </li>
                 ))}
               </ul>
@@ -251,7 +244,7 @@ function App() {
               <button
                 disabled={items.length === 0}
                 onClick={() => {
-                  setCart({});
+                  setCart([]);
                   setCartOpen(false);
                   setOrdered(true);
                   setTab("pedidos");
@@ -279,6 +272,105 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
         {children}
       </div>
     </div>
+  );
+}
+
+function ProductSheet({
+  product, fav, onFav, onClose, onAdd,
+}: {
+  product: Product; fav: boolean; onFav: () => void; onClose: () => void; onAdd: (sel: Selection, qty: number) => void;
+}) {
+  const [sel, setSel] = useState<Selection>(() =>
+    Object.fromEntries((product.options ?? []).map((g) => [g.id, g.min === 1 && g.max === 1 ? [g.choices[0]!.id] : []])),
+  );
+  const [qty, setQty] = useState(1);
+  const valid = isSelectionValid(product, sel);
+  const total = unitPrice(product, sel) * qty;
+
+  const toggle = (g: OptionGroup, id: string) =>
+    setSel((s) => {
+      const cur = s[g.id] ?? [];
+      if (g.max === 1) return { ...s, [g.id]: [id] };
+      if (cur.includes(id)) return { ...s, [g.id]: cur.filter((x) => x !== id) };
+      if (cur.length >= g.max) return s;
+      return { ...s, [g.id]: [...cur, id] };
+    });
+
+  return (
+    <Sheet onClose={onClose}>
+      <div className="relative">
+        <img src={product.image} alt={product.name} className="aspect-[4/3] w-full rounded-t-[2rem] object-cover" />
+        <button aria-label="Cerrar" onClick={onClose} className="absolute top-4 left-4 grid size-10 place-items-center rounded-full bg-card">
+          <ChevronLeft className="size-5" />
+        </button>
+        <button aria-label="Favorito" onClick={onFav} className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-card">
+          <Heart className={`size-5 ${fav ? "fill-primary text-primary" : ""}`} />
+        </button>
+      </div>
+      <div className="p-6 pb-0">
+        <h2 className="font-display text-2xl font-semibold">{product.name}</h2>
+        <p className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1"><Star className="size-4 fill-accent text-accent" /> {product.rating}</span>
+          <span className="flex items-center gap-1"><Clock className="size-4" /> {product.time}</span>
+        </p>
+        <p className="mt-4 text-muted-foreground">{product.description}</p>
+      </div>
+
+      {(product.options ?? []).map((g) => {
+        const picked = sel[g.id] ?? [];
+        const single = g.max === 1;
+        const hint = single ? "Elige 1" : g.min === g.max ? `Elige ${g.max}` : g.min === 0 ? `Hasta ${g.max}` : `Elige de ${g.min} a ${g.max}`;
+        const done = picked.length >= g.min;
+        return (
+          <fieldset key={g.id} className="mt-6">
+            <legend className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-muted px-6 py-3">
+              <span className="min-w-0">
+                <span className="block font-display text-lg font-semibold">{g.name}</span>
+                <span className="text-xs text-muted-foreground">{hint}{!single && ` · ${picked.length}/${g.max}`}</span>
+              </span>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${g.min === 0 ? "bg-card text-muted-foreground" : done ? "bg-primary/15 text-primary" : "bg-foreground text-background"}`}>
+                {g.min === 0 ? "Opcional" : done ? "Listo ✓" : "Obligatorio"}
+              </span>
+            </legend>
+            <ul className="divide-y px-6">
+              {g.choices.map((c) => {
+                const on = picked.includes(c.id);
+                const blocked = !on && !single && picked.length >= g.max;
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      role={single ? "radio" : "checkbox"}
+                      aria-checked={on}
+                      disabled={blocked}
+                      onClick={() => toggle(g, c.id)}
+                      className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3.5 text-left disabled:opacity-40"
+                    >
+                      <span className="min-w-0 truncate font-medium">{c.name}</span>
+                      <span className="text-sm text-muted-foreground">{c.price ? `+${money(c.price)}` : ""}</span>
+                      <span className={`grid size-6 shrink-0 place-items-center border-2 transition ${single ? "rounded-full" : "rounded-md"} ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+                        {on && (single ? <span className="size-2 rounded-full bg-primary-foreground" /> : <Check className="size-4" />)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        );
+      })}
+
+      <div className="sticky bottom-0 mt-4 flex items-center gap-4 border-t bg-card p-6">
+        <Stepper qty={qty} onChange={(n) => setQty((q) => Math.max(1, q + n))} />
+        <button
+          disabled={!valid}
+          onClick={() => onAdd(sel, qty)}
+          className="flex-1 rounded-2xl bg-primary py-4 font-bold text-primary-foreground disabled:opacity-50"
+        >
+          {valid ? `Agregar · ${money(total)}` : "Completa tu elección"}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
