@@ -1,23 +1,343 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import {
+  Bell, Check, ChevronLeft, Clock, Heart, Home, MapPin, Minus, Plus, Search, ShoppingBag, Star, User, X,
+} from "lucide-react";
+import { cartTotals, categories, FREE_DELIVERY_FROM, money, products, type Category, type Product } from "@/lib/menu";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Dulce Antojo — Postres a domicilio" },
+      { name: "description", content: "Pide pasteles, churros, flan y helado a domicilio en minutos." },
+      { property: "og:title", content: "Dulce Antojo — Postres a domicilio" },
+      { property: "og:description", content: "Pide pasteles, churros, flan y helado a domicilio en minutos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: App,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type Tab = "inicio" | "favoritos" | "pedidos" | "perfil";
+
+function App() {
+  const [cat, setCat] = useState<Category>("Todos");
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [favs, setFavs] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Product | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [ordered, setOrdered] = useState(false);
+  const [tab, setTab] = useState<Tab>("inicio");
+
+  const items = products.filter((p) => (cart[p.id] ?? 0) > 0).map((p) => ({ ...p, qty: cart[p.id] ?? 0 }));
+  const totals = cartTotals(items);
+  const count = items.reduce((s, i) => s + i.qty, 0);
+
+  const add = (id: string, n = 1) =>
+    setCart((c) => {
+      const q = Math.max(0, (c[id] ?? 0) + n);
+      return { ...c, [id]: q };
+    });
+  const toggleFav = (id: string) => setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+
+  const list = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (tab !== "favoritos" || favs.includes(p.id)) &&
+          (cat === "Todos" || p.category === cat) &&
+          p.name.toLowerCase().includes(query.toLowerCase()),
+      ),
+    [cat, query, tab, favs],
+  );
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-muted sm:py-8">
+      <div className="relative mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-background sm:h-[820px] sm:rounded-[2.5rem] sm:border-8 sm:border-foreground sm:shadow-card">
+        <main className="no-scrollbar flex-1 overflow-y-auto pb-40">
+          {tab === "perfil" ? (
+            <Profile />
+          ) : tab === "pedidos" ? (
+            <Orders ordered={ordered} />
+          ) : (
+            <>
+              <header className="bg-hero rounded-b-[2rem] px-5 pt-6 pb-6 text-primary-foreground">
+                <div className="flex items-center justify-between">
+                  <div className="min-w-0">
+                    <p className="text-xs opacity-80">Entregar en</p>
+                    <p className="flex items-center gap-1 font-semibold">
+                      <MapPin className="size-4 shrink-0" /> <span className="truncate">Av. Reforma 222, CDMX</span>
+                    </p>
+                  </div>
+                  <button aria-label="Notificaciones" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-foreground/20">
+                    <Bell className="size-5" />
+                  </button>
+                </div>
+                <h1 className="mt-5 font-display text-3xl leading-tight font-semibold">
+                  {tab === "favoritos" ? "Tus favoritos 💖" : "¿Qué se te antoja hoy?"}
+                </h1>
+                <label className="mt-4 flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-foreground">
+                  <Search className="size-5 text-muted-foreground" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Buscar postres..."
+                    aria-label="Buscar postres"
+                    className="w-full bg-transparent outline-hidden placeholder:text-muted-foreground"
+                  />
+                </label>
+              </header>
+
+              {tab === "inicio" && (
+                <div className="mx-5 mt-5 flex items-center justify-between rounded-3xl bg-accent p-4 text-accent-foreground">
+                  <div>
+                    <p className="font-display text-lg font-semibold">Envío gratis 🛵</p>
+                    <p className="text-sm">En pedidos desde {money(FREE_DELIVERY_FROM)}</p>
+                  </div>
+                  <span className="text-4xl">🧁</span>
+                </div>
+              )}
+
+              <div className="no-scrollbar mt-5 flex gap-3 overflow-x-auto px-5">
+                {categories.map((c) => (
+                  <button
+                    key={c.name}
+                    onClick={() => setCat(c.name)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${
+                      cat === c.name ? "bg-primary text-primary-foreground" : "bg-card text-foreground shadow-card"
+                    }`}
+                  >
+                    <span>{c.emoji}</span> {c.name}
+                  </button>
+                ))}
+              </div>
+
+              <section className="mt-6 px-5">
+                <h2 className="mb-3 font-display text-xl font-semibold">
+                  {tab === "favoritos" ? "Guardados" : "Populares cerca de ti"}
+                </h2>
+                {list.length === 0 && (
+                  <p className="py-10 text-center text-muted-foreground">
+                    {tab === "favoritos" ? "Toca el ❤️ en un postre para guardarlo." : "No encontramos ese postre."}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-4">
+                  {list.map((p, i) => (
+                    <article key={p.id} className="overflow-hidden rounded-3xl bg-card shadow-card">
+                      <button onClick={() => setSelected(p)} className="block w-full text-left">
+                        <div className="relative">
+                          <img src={p.image} alt={p.name} loading={i < 2 ? "eager" : "lazy"} width={512} height={512} className="aspect-square w-full object-cover" />
+                          {p.popular && (
+                            <span className="absolute top-2 left-2 rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-primary">🔥 Top</span>
+                          )}
+                        </div>
+                        <div className="p-3 pb-1">
+                          <h3 className="truncate font-display font-semibold">{p.name}</h3>
+                          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Star className="size-3 fill-accent text-accent" /> {p.rating} · {p.time}
+                          </p>
+                        </div>
+                      </button>
+                      <div className="flex items-center justify-between px-3 pb-3">
+                        <span className="font-bold">{money(p.price)}</span>
+                        <button
+                          aria-label={`Agregar ${p.name}`}
+                          onClick={() => add(p.id)}
+                          className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground active:scale-90"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+        </main>
+
+        {count > 0 && !cartOpen && (
+          <button
+            onClick={() => setCartOpen(true)}
+            className="absolute right-4 bottom-24 left-4 z-10 flex items-center justify-between rounded-2xl bg-foreground px-5 py-4 text-background shadow-card"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <span className="grid size-6 place-items-center rounded-full bg-primary text-xs">{count}</span> Ver carrito
+            </span>
+            <span className="font-bold">{money(totals.total)}</span>
+          </button>
+        )}
+
+        <nav className="absolute right-0 bottom-0 left-0 z-10 grid grid-cols-4 border-t bg-card px-2 pt-2 pb-5">
+          {([
+            ["inicio", Home, "Inicio"],
+            ["favoritos", Heart, "Favoritos"],
+            ["pedidos", ShoppingBag, "Pedidos"],
+            ["perfil", User, "Perfil"],
+          ] as const).map(([id, Icon, label]) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`flex flex-col items-center gap-1 text-xs font-semibold ${tab === id ? "text-primary" : "text-muted-foreground"}`}
+            >
+              <Icon className="size-6" /> {label}
+            </button>
+          ))}
+        </nav>
+
+        {selected && (
+          <Sheet onClose={() => setSelected(null)}>
+            <div className="relative">
+              <img src={selected.image} alt={selected.name} className="aspect-[4/3] w-full rounded-t-[2rem] object-cover" />
+              <button aria-label="Cerrar" onClick={() => setSelected(null)} className="absolute top-4 left-4 grid size-10 place-items-center rounded-full bg-card">
+                <ChevronLeft className="size-5" />
+              </button>
+              <button aria-label="Favorito" onClick={() => toggleFav(selected.id)} className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-card">
+                <Heart className={`size-5 ${favs.includes(selected.id) ? "fill-primary text-primary" : ""}`} />
+              </button>
+            </div>
+            <div className="p-6">
+              <h2 className="font-display text-2xl font-semibold">{selected.name}</h2>
+              <p className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1"><Star className="size-4 fill-accent text-accent" /> {selected.rating}</span>
+                <span className="flex items-center gap-1"><Clock className="size-4" /> {selected.time}</span>
+              </p>
+              <p className="mt-4 text-muted-foreground">{selected.description}</p>
+              <div className="mt-6 flex items-center gap-4">
+                <Stepper qty={cart[selected.id] ?? 0} onChange={(n) => add(selected.id, n)} />
+                <button
+                  onClick={() => {
+                    if (!cart[selected.id]) add(selected.id);
+                    setSelected(null);
+                  }}
+                  className="flex-1 rounded-2xl bg-primary py-4 font-bold text-primary-foreground"
+                >
+                  {cart[selected.id] ? "Listo" : `Agregar · ${money(selected.price)}`}
+                </button>
+              </div>
+            </div>
+          </Sheet>
+        )}
+
+        {cartOpen && (
+          <Sheet onClose={() => setCartOpen(false)}>
+            <div className="p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-2xl font-semibold">Tu carrito</h2>
+                <button aria-label="Cerrar carrito" onClick={() => setCartOpen(false)} className="grid size-9 place-items-center rounded-full bg-muted">
+                  <X className="size-5" />
+                </button>
+              </div>
+              <ul className="mt-4 space-y-3">
+                {items.map((i) => (
+                  <li key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                    <img src={i.image} alt="" className="size-14 rounded-2xl object-cover" />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{i.name}</p>
+                      <p className="text-sm text-muted-foreground">{money(i.price * i.qty)}</p>
+                    </div>
+                    <Stepper qty={i.qty} onChange={(n) => add(i.id, n)} small />
+                  </li>
+                ))}
+              </ul>
+              {items.length === 0 && <p className="py-6 text-center text-muted-foreground">Tu carrito está vacío</p>}
+              <dl className="mt-6 space-y-2 border-t pt-4 text-sm">
+                <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
+                <div className="flex justify-between"><dt>Envío</dt><dd>{totals.delivery === 0 ? "Gratis" : money(totals.delivery)}</dd></div>
+                <div className="flex justify-between text-lg font-bold"><dt>Total</dt><dd>{money(totals.total)}</dd></div>
+              </dl>
+              <button
+                disabled={items.length === 0}
+                onClick={() => {
+                  setCart({});
+                  setCartOpen(false);
+                  setOrdered(true);
+                  setTab("pedidos");
+                }}
+                className="mt-6 w-full rounded-2xl bg-primary py-4 font-bold text-primary-foreground disabled:opacity-50"
+              >
+                Hacer pedido
+              </button>
+            </div>
+          </Sheet>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="absolute inset-0 z-20 flex items-end bg-foreground/40" onClick={onClose}>
+      <div
+        role="dialog"
+        className="animate-in slide-in-from-bottom max-h-[90%] w-full overflow-y-auto rounded-t-[2rem] bg-card duration-300"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Stepper({ qty, onChange, small }: { qty: number; onChange: (n: number) => void; small?: boolean }) {
+  const s = small ? "size-7" : "size-10";
+  return (
+    <div className="flex items-center gap-2 rounded-full bg-muted p-1">
+      <button aria-label="Quitar uno" onClick={() => onChange(-1)} className={`${s} grid place-items-center rounded-full bg-card`}>
+        <Minus className="size-4" />
+      </button>
+      <span className="w-5 text-center font-bold">{qty}</span>
+      <button aria-label="Agregar uno" onClick={() => onChange(1)} className={`${s} grid place-items-center rounded-full bg-primary text-primary-foreground`}>
+        <Plus className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+function Orders({ ordered }: { ordered: boolean }) {
+  return (
+    <div className="px-5 pt-8">
+      <h1 className="font-display text-3xl font-semibold">Mis pedidos</h1>
+      {ordered ? (
+        <div className="mt-6 rounded-3xl bg-card p-5 shadow-card">
+          <p className="font-display text-lg font-semibold">¡Pedido confirmado! 🎉</p>
+          <p className="text-sm text-muted-foreground">Llega en aprox. 25 min</p>
+          <ol className="mt-5 space-y-4">
+            {["Pedido recibido", "Preparando tus postres", "En camino", "Entregado"].map((s, i) => (
+              <li key={s} className="flex items-center gap-3">
+                <span className={`grid size-7 place-items-center rounded-full ${i < 2 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  {i < 2 ? <Check className="size-4" /> : i + 1}
+                </span>
+                <span className={i < 2 ? "font-semibold" : "text-muted-foreground"}>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <p className="mt-10 text-center text-muted-foreground">Aún no tienes pedidos. ¡Date un gusto! 🍩</p>
+      )}
+    </div>
+  );
+}
+
+function Profile() {
+  return (
+    <div className="px-5 pt-8">
+      <div className="flex items-center gap-4">
+        <div className="grid size-16 place-items-center rounded-full bg-secondary text-3xl">😋</div>
+        <div>
+          <h1 className="font-display text-2xl font-semibold">Hola, golos@</h1>
+          <p className="text-sm text-muted-foreground">Miembro de Dulce Antojo</p>
+        </div>
+      </div>
+      <ul className="mt-8 divide-y rounded-3xl bg-card shadow-card">
+        {["Mis direcciones", "Métodos de pago", "Cupones", "Ayuda"].map((x) => (
+          <li key={x} className="px-5 py-4 font-semibold">{x}</li>
+        ))}
+      </ul>
     </div>
   );
 }
