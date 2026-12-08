@@ -14,10 +14,10 @@ type Line = { key: string; product: Product; sel: Selection; qty: number };
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dulce Antojo — Postres a domicilio" },
-      { name: "description", content: "Pide pasteles, churros, flan y helado a domicilio en minutos." },
-      { property: "og:title", content: "Dulce Antojo — Postres a domicilio" },
-      { property: "og:description", content: "Pide pasteles, churros, flan y helado a domicilio en minutos." },
+      { title: "Chikichobs — Postres a domicilio" },
+      { name: "description", content: "Pide tus postres favoritos de Chikichobs: pasteles, churros, flan y helado a domicilio." },
+      { property: "og:title", content: "Chikichobs — Postres a domicilio" },
+      { property: "og:description", content: "Pide tus postres favoritos de Chikichobs: pasteles, churros, flan y helado a domicilio." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -89,7 +89,8 @@ function App() {
                     <Bell className="size-5" />
                   </button>
                 </div>
-                <h1 className="mt-5 font-display text-3xl leading-tight font-semibold">
+                <p className="mt-5 font-logo text-3xl leading-tight font-semibold">Chikichobs</p>
+                <h1 className="mt-2 font-sans text-2xl leading-tight font-semibold">
                   {tab === "favoritos" ? "Tus favoritos 💖" : "¿Qué se te antoja hoy?"}
                 </h1>
                 <label className="mt-4 flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-foreground">
@@ -107,7 +108,7 @@ function App() {
               {tab === "inicio" && (
                 <div className="mx-5 mt-5 flex items-center justify-between rounded-3xl bg-accent p-4 text-accent-foreground">
                   <div>
-                    <p className="font-display text-lg font-semibold">Envío gratis 🛵</p>
+                    <p className="font-sans text-lg font-semibold">Envío gratis 🛵</p>
                     <p className="text-sm">En pedidos desde {money(FREE_DELIVERY_FROM)}</p>
                   </div>
                   <span className="text-4xl">🧁</span>
@@ -129,7 +130,7 @@ function App() {
               </div>
 
               <section className="mt-6 px-5">
-                <h2 className="mb-3 font-display text-xl font-semibold">
+                <h2 className="mb-3 font-sans text-xl font-semibold">
                   {tab === "favoritos" ? "Guardados" : "Populares cerca de ti"}
                 </h2>
                 {list.length === 0 && (
@@ -148,7 +149,7 @@ function App() {
                           )}
                         </div>
                         <div className="p-3 pb-1">
-                          <h3 className="truncate font-display font-semibold">{p.name}</h3>
+                          <h3 className="truncate font-sans font-semibold">{p.name}</h3>
                           <p className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Star className="size-3 fill-accent text-accent" /> {p.rating} · {p.time}
                           </p>
@@ -222,7 +223,7 @@ function App() {
           <Sheet onClose={() => setCartOpen(false)}>
             <div className="p-6">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl font-semibold">Tu carrito</h2>
+                <h2 className="font-sans text-2xl font-semibold">Tu carrito</h2>
                 <button aria-label="Cerrar carrito" onClick={() => setCartOpen(false)} className="grid size-9 place-items-center rounded-full bg-muted">
                   <X className="size-5" />
                 </button>
@@ -317,7 +318,7 @@ function ProductSheet({
         </button>
       </div>
       <div className="p-6 pb-0">
-        <h2 className="font-display text-2xl font-semibold">{product.name}</h2>
+        <h2 className="font-sans text-2xl font-semibold">{product.name}</h2>
         <p className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
           <span className="flex items-center gap-1"><Star className="size-4 fill-accent text-accent" /> {product.rating}</span>
           <span className="flex items-center gap-1"><Clock className="size-4" /> {product.time}</span>
@@ -334,7 +335,7 @@ function ProductSheet({
           <fieldset key={g.id} className="mt-6">
             <legend className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-muted px-6 py-3">
               <span className="min-w-0">
-                <span className="block font-display text-lg font-semibold">{g.name}</span>
+                <span className="block font-sans text-lg font-semibold">{g.name}</span>
                 <span className="text-xs text-muted-foreground">{hint}{!single && ` · ${picked.length}/${g.max}`}</span>
               </span>
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${g.min === 0 ? "bg-card text-muted-foreground" : done ? "bg-primary/15 text-primary" : "bg-foreground text-background"}`}>
@@ -401,10 +402,10 @@ function Stepper({ qty, onChange, small }: { qty: number; onChange: (n: number) 
 function Orders({ ordered }: { ordered: boolean }) {
   return (
     <div className="px-5 pt-8">
-      <h1 className="font-display text-3xl font-semibold">Mis pedidos</h1>
+      <h1 className="font-sans text-3xl font-semibold">Mis pedidos</h1>
       {ordered ? (
         <div className="mt-6 rounded-3xl bg-card p-5 shadow-card">
-          <p className="font-display text-lg font-semibold">¡Pedido confirmado! 🎉</p>
+          <p className="font-sans text-lg font-semibold">¡Pedido confirmado! 🎉</p>
           <p className="text-sm text-muted-foreground">Llega en aprox. 25 min</p>
           <ol className="mt-5 space-y-4">
             {["Pedido recibido", "Preparando tus postres", "En camino", "Entregado"].map((s, i) => (
@@ -430,25 +431,25 @@ function Profile({ onShowCard }: { onShowCard: () => void }) {
       <div className="flex items-center gap-4">
         <div className="grid size-16 place-items-center rounded-full bg-secondary text-3xl text-secondary-foreground">😋</div>
         <div>
-          <h1 className="font-display text-2xl font-semibold">Hola, golos@</h1>
-          <p className="text-sm text-muted-foreground">Miembro de Dulce Antojo</p>
+          <h1 className="font-sans text-2xl font-semibold">Hola, golos@</h1>
+          <p className="text-sm text-muted-foreground">Miembro de Chikichobs</p>
         </div>
       </div>
 
-      <section aria-label="Resumen de Dulce Club" className="mt-7 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
+      <section aria-label="Resumen de Chikichobs Club" className="mt-7 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
         <div className="p-5">
           <div className="flex items-center justify-between">
-            <p className="font-display text-xl font-semibold">Dulce Club</p>
+            <p className="font-sans text-xl font-semibold">Chikichobs Club</p>
             <QrCode className="size-6" />
           </div>
           <div className="mt-6 grid grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-primary-foreground/70">Mis puntos</p>
-              <p className="mt-1 font-display text-3xl font-semibold">{MEMBERSHIP.points}</p>
+              <p className="mt-1 font-sans text-3xl font-semibold">{MEMBERSHIP.points}</p>
             </div>
             <div>
               <p className="text-xs text-primary-foreground/70">Mi nivel</p>
-              <p className="mt-1 font-display text-2xl font-semibold">{MEMBERSHIP.level}</p>
+              <p className="mt-1 font-sans text-2xl font-semibold">{MEMBERSHIP.level}</p>
             </div>
           </div>
         </div>
@@ -472,7 +473,7 @@ function MembershipCard({ onClose }: { onClose: () => void }) {
     <Sheet onClose={onClose}>
       <div className="p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-semibold">Mi tarjeta</h2>
+          <h2 className="font-sans text-2xl font-semibold">Mi tarjeta</h2>
           <button aria-label="Cerrar tarjeta" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-muted">
             <X className="size-5" />
           </button>
@@ -481,19 +482,19 @@ function MembershipCard({ onClose }: { onClose: () => void }) {
           <div className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-primary-foreground/70">Dulce Club</p>
-                <p className="mt-1 font-display text-xl font-semibold">Tarjeta de cliente</p>
+                <p className="text-xs text-primary-foreground/70">Chikichobs Club</p>
+                <p className="mt-1 font-sans text-xl font-semibold">Tarjeta de cliente</p>
               </div>
               <QrCode className="size-7" />
             </div>
             <div className="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs text-primary-foreground/70">Puntos disponibles</p>
-                <p className="mt-1 font-display text-3xl font-semibold">{MEMBERSHIP.points}</p>
+                <p className="mt-1 font-sans text-3xl font-semibold">{MEMBERSHIP.points}</p>
               </div>
               <div>
                 <p className="text-xs text-primary-foreground/70">Nivel actual</p>
-                <p className="mt-1 font-display text-2xl font-semibold">{MEMBERSHIP.level}</p>
+                <p className="mt-1 font-sans text-2xl font-semibold">{MEMBERSHIP.level}</p>
               </div>
             </div>
           </div>
@@ -510,7 +511,7 @@ function MembershipCard({ onClose }: { onClose: () => void }) {
               />
             </div>
             <p className="mt-4 text-[11px] font-bold tracking-widest text-muted-foreground uppercase">Número de cliente</p>
-            <p className="mt-1 font-display text-xl font-semibold tracking-wide">{MEMBERSHIP.id}</p>
+            <p className="mt-1 font-sans text-xl font-semibold tracking-wide">{MEMBERSHIP.id}</p>
             <p className="mt-3 text-sm text-muted-foreground">Muéstralo en caja para acumular puntos.</p>
           </div>
         </div>

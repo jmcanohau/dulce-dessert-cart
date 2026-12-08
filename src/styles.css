@@ -103,7 +103,7 @@
 }
 
 @theme inline {
-  --font-display: "Fredoka", sans-serif;
+  --font-logo: "Fredoka", sans-serif;
   --font-sans: "Nunito", sans-serif;
   --shadow-card: var(--shadow-card);
 }
