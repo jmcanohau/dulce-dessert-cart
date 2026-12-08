@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
-  Bell, Check, ChevronLeft, Clock, Heart, Home, MapPin, Minus, Plus, Search, ShoppingBag, Star, User, X,
+  Bell, Check, ChevronLeft, ChevronRight, Clock, CreditCard, Heart, Home, MapPin, Minus, Plus, QrCode, Search, ShoppingBag, Star, User, X,
 } from "lucide-react";
 import {
   cartTotals, categories, FREE_DELIVERY_FROM, isSelectionValid, lineKey, money, products, selectionLabel, unitPrice,
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/")({
 
 type Tab = "inicio" | "favoritos" | "pedidos" | "perfil";
 
+const MEMBERSHIP = { id: "DULCE-00482", points: 480, level: "Oro" } as const;
+
 function App() {
   const [cat, setCat] = useState<Category>("Todos");
   const [query, setQuery] = useState("");
@@ -35,6 +38,7 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [ordered, setOrdered] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
+  const [membershipOpen, setMembershipOpen] = useState(false);
 
   const items = cart.map((l) => ({ ...l, price: unitPrice(l.product, l.sel) }));
   const totals = cartTotals(items);
@@ -68,7 +72,7 @@ function App() {
       <div className="relative mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-background sm:h-[820px] sm:rounded-[2.5rem] sm:border-8 sm:border-foreground sm:shadow-card">
         <main className="no-scrollbar flex-1 overflow-y-auto pb-40">
           {tab === "perfil" ? (
-            <Profile />
+            <Profile onShowCard={() => setMembershipOpen(true)} />
           ) : tab === "pedidos" ? (
             <Orders ordered={ordered} />
           ) : (
@@ -171,7 +175,7 @@ function App() {
         {count > 0 && !cartOpen && (
           <button
             onClick={() => setCartOpen(true)}
-            className="absolute right-4 bottom-24 left-4 z-10 flex items-center justify-between rounded-2xl bg-foreground px-5 py-4 text-background shadow-card"
+            className="absolute right-4 bottom-28 left-4 z-10 flex items-center justify-between rounded-2xl bg-foreground px-5 py-4 text-background shadow-card"
           >
             <span className="flex items-center gap-2 font-semibold">
               <span className="grid size-6 place-items-center rounded-full bg-primary text-xs">{count}</span> Ver carrito
@@ -180,7 +184,7 @@ function App() {
           </button>
         )}
 
-        <nav className="absolute right-0 bottom-0 left-0 z-10 grid grid-cols-4 border-t bg-card px-2 pt-2 pb-5">
+        <nav aria-label="Navegación principal" className="absolute right-4 bottom-4 left-4 z-10 grid grid-cols-4 rounded-[1.75rem] border bg-card p-2 shadow-card">
           {([
             ["inicio", Home, "Inicio"],
             ["favoritos", Heart, "Favoritos"],
@@ -190,9 +194,12 @@ function App() {
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`flex flex-col items-center gap-1 text-xs font-semibold ${tab === id ? "text-primary" : "text-muted-foreground"}`}
+              aria-current={tab === id ? "page" : undefined}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors ${
+                tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+              }`}
             >
-              <Icon className="size-6" /> {label}
+              <Icon className="size-5" strokeWidth={tab === id ? 2.5 : 2} /> {label}
             </button>
           ))}
         </nav>
@@ -256,6 +263,8 @@ function App() {
             </div>
           </Sheet>
         )}
+
+        {membershipOpen && <MembershipCard onClose={() => setMembershipOpen(false)} />}
       </div>
     </div>
   );
@@ -415,21 +424,97 @@ function Orders({ ordered }: { ordered: boolean }) {
   );
 }
 
-function Profile() {
+function Profile({ onShowCard }: { onShowCard: () => void }) {
   return (
     <div className="px-5 pt-8">
       <div className="flex items-center gap-4">
-        <div className="grid size-16 place-items-center rounded-full bg-secondary text-3xl">😋</div>
+        <div className="grid size-16 place-items-center rounded-full bg-secondary text-3xl text-secondary-foreground">😋</div>
         <div>
           <h1 className="font-display text-2xl font-semibold">Hola, golos@</h1>
           <p className="text-sm text-muted-foreground">Miembro de Dulce Antojo</p>
         </div>
       </div>
-      <ul className="mt-8 divide-y rounded-3xl bg-card shadow-card">
+
+      <section aria-label="Resumen de Dulce Club" className="mt-7 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
+        <div className="p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-display text-xl font-semibold">Dulce Club</p>
+            <QrCode className="size-6" />
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-xs text-primary-foreground/70">Mis puntos</p>
+              <p className="mt-1 font-display text-3xl font-semibold">{MEMBERSHIP.points}</p>
+            </div>
+            <div>
+              <p className="text-xs text-primary-foreground/70">Mi nivel</p>
+              <p className="mt-1 font-display text-2xl font-semibold">{MEMBERSHIP.level}</p>
+            </div>
+          </div>
+        </div>
+        <button onClick={onShowCard} className="flex w-full items-center justify-between bg-secondary px-5 py-4 text-left font-bold text-secondary-foreground">
+          <span className="flex items-center gap-2"><CreditCard className="size-5" /> Ver mi tarjeta</span>
+          <ChevronRight className="size-5" />
+        </button>
+      </section>
+
+      <ul className="mt-6 divide-y rounded-3xl bg-card shadow-card">
         {["Mis direcciones", "Métodos de pago", "Cupones", "Ayuda"].map((x) => (
           <li key={x} className="px-5 py-4 font-semibold">{x}</li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function MembershipCard({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose}>
+      <div className="p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-2xl font-semibold">Mi tarjeta</h2>
+          <button aria-label="Cerrar tarjeta" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-muted">
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="mt-5 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
+          <div className="p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-primary-foreground/70">Dulce Club</p>
+                <p className="mt-1 font-display text-xl font-semibold">Tarjeta de cliente</p>
+              </div>
+              <QrCode className="size-7" />
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-primary-foreground/70">Puntos disponibles</p>
+                <p className="mt-1 font-display text-3xl font-semibold">{MEMBERSHIP.points}</p>
+              </div>
+              <div>
+                <p className="text-xs text-primary-foreground/70">Nivel actual</p>
+                <p className="mt-1 font-display text-2xl font-semibold">{MEMBERSHIP.level}</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-card px-6 py-5 text-center text-card-foreground">
+            <div className="mx-auto w-fit rounded-2xl border bg-card p-3 text-foreground">
+              <QRCodeSVG
+                value={MEMBERSHIP.id}
+                size={176}
+                level="M"
+                marginSize={2}
+                bgColor="var(--card)"
+                fgColor="var(--foreground)"
+                title={`Código QR de cliente ${MEMBERSHIP.id}`}
+              />
+            </div>
+            <p className="mt-4 text-[11px] font-bold tracking-widest text-muted-foreground uppercase">Número de cliente</p>
+            <p className="mt-1 font-display text-xl font-semibold tracking-wide">{MEMBERSHIP.id}</p>
+            <p className="mt-3 text-sm text-muted-foreground">Muéstralo en caja para acumular puntos.</p>
+          </div>
+        </div>
+      </div>
+    </Sheet>
   );
 }
