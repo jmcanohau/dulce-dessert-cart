@@ -8,3 +8,5 @@
 
 - [x] Renombrar la tienda a Chikichobs y reservar Fredoka para el logo.
 - [x] Actualizar el icono de la pestaña con la inicial del logo.
+
+- [x] Pago en 4 pasos: carrito con cupón, entrega, método de pago y resumen con nota, más animación de confirmación.

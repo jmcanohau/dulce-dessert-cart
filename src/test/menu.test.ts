@@ -24,3 +24,16 @@ describe("opciones", () => {
     expect(lineKey(gelato, { sabores: ["a", "b"] })).toBe(lineKey(gelato, { sabores: ["b", "a"] }));
   });
 });
+
+import { checkoutTotals as ct, findCoupon as fc } from "@/lib/menu";
+describe("cupones", () => {
+  it("CHIKI10 descuenta 10% del subtotal", () => {
+    expect(ct([{ price: 100, qty: 1 }], fc("chiki10"))).toEqual({ subtotal: 100, discount: 10, delivery: 29, total: 119 });
+  });
+  it("ENVIOGRATIS quita el envío", () => {
+    expect(ct([{ price: 100, qty: 1 }], fc("ENVIOGRATIS")).total).toBe(100);
+  });
+  it("un cupón inválido no existe", () => {
+    expect(fc("NOPE")).toBeUndefined();
+  });
+});

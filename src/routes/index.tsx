@@ -8,6 +8,7 @@ import {
   cartTotals, categories, FREE_DELIVERY_FROM, isSelectionValid, lineKey, money, products, selectionLabel, unitPrice,
   type Category, type OptionGroup, type Product, type Selection,
 } from "@/lib/menu";
+import { Checkout } from "@/components/Checkout";
 
 type Line = { key: string; product: Product; sel: Selection; qty: number };
 
@@ -221,14 +222,10 @@ function App() {
 
         {cartOpen && (
           <Sheet onClose={() => setCartOpen(false)}>
-            <div className="p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-sans text-2xl font-semibold">Tu carrito</h2>
-                <button aria-label="Cerrar carrito" onClick={() => setCartOpen(false)} className="grid size-9 place-items-center rounded-full bg-muted">
-                  <X className="size-5" />
-                </button>
-              </div>
-              <ul className="mt-4 space-y-3">
+            <Checkout
+              items={items.map((i) => ({ key: i.key, name: i.product.name, detail: selectionLabel(i.product, i.sel), price: i.price, qty: i.qty }))}
+              cartList={
+              <ul className="space-y-3">
                 {items.map((i) => (
                   <li key={i.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                     <img src={i.product.image} alt="" className="size-14 rounded-2xl object-cover" />
@@ -243,25 +240,15 @@ function App() {
                   </li>
                 ))}
               </ul>
-              {items.length === 0 && <p className="py-6 text-center text-muted-foreground">Tu carrito está vacío</p>}
-              <dl className="mt-6 space-y-2 border-t pt-4 text-sm">
-                <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
-                <div className="flex justify-between"><dt>Envío</dt><dd>{totals.delivery === 0 ? "Gratis" : money(totals.delivery)}</dd></div>
-                <div className="flex justify-between text-lg font-bold"><dt>Total</dt><dd>{money(totals.total)}</dd></div>
-              </dl>
-              <button
-                disabled={items.length === 0}
-                onClick={() => {
-                  setCart([]);
-                  setCartOpen(false);
-                  setOrdered(true);
-                  setTab("pedidos");
-                }}
-                className="mt-6 w-full rounded-2xl bg-primary py-4 font-bold text-primary-foreground disabled:opacity-50"
-              >
-                Hacer pedido
-              </button>
-            </div>
+              }
+              onClose={() => setCartOpen(false)}
+              onConfirmed={() => {
+                setCart([]);
+                setCartOpen(false);
+                setOrdered(true);
+                setTab("pedidos");
+              }}
+            />
           </Sheet>
         )}
 

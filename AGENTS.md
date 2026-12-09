@@ -30,3 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep logo typography in a dedicated font token, separate from interface typography, so brand styling cannot leak into headings or controls.
+
+- Checkout steps live in src/components/Checkout.tsx; coupon math lives in src/lib/menu.ts (checkoutTotals) so it stays unit-tested.

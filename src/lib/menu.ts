@@ -83,3 +83,18 @@ export function cartTotals(items: { price: number; qty: number }[]) {
 }
 
 export const money = (n: number) => `$${n.toFixed(0)}`;
+
+export type Coupon = { code: string; label: string; kind: "percent" | "delivery"; value: number };
+export const coupons: Coupon[] = [
+  { code: "CHIKI10", label: "10% de descuento", kind: "percent", value: 10 },
+  { code: "ENVIOGRATIS", label: "Envío gratis", kind: "delivery", value: 0 },
+];
+export const findCoupon = (code: string) => coupons.find((c) => c.code === code.trim().toUpperCase());
+
+/** Cart totals with an optional coupon applied. */
+export function checkoutTotals(items: { price: number; qty: number }[], coupon?: Coupon) {
+  const base = cartTotals(items);
+  const discount = coupon?.kind === "percent" ? Math.round((base.subtotal * coupon.value) / 100) : 0;
+  const delivery = coupon?.kind === "delivery" ? 0 : base.delivery;
+  return { subtotal: base.subtotal, discount, delivery, total: base.subtotal - discount + delivery };
+}
