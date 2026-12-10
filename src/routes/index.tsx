@@ -10,6 +10,7 @@ import {
 } from "@/lib/menu";
 import { Checkout } from "@/components/Checkout";
 import { BoxBuilder } from "@/components/BoxBuilder";
+import { AuthSheet } from "@/components/AuthSheet";
 import type { BuiltBox } from "@/lib/box";
 
 type Line = { key: string; product: Product; sel: Selection; qty: number; detail?: string };
@@ -43,6 +44,7 @@ function App() {
   const [tab, setTab] = useState<Tab>("inicio");
   const [membershipOpen, setMembershipOpen] = useState(false);
   const [boxOpen, setBoxOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
 
   const items = cart.map((l) => ({ ...l, price: unitPrice(l.product, l.sel) }));
   const totals = cartTotals(items);
@@ -95,7 +97,7 @@ function App() {
       <div className="relative mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-background sm:h-[820px] sm:rounded-[2.5rem] sm:border-8 sm:border-foreground sm:shadow-card">
         <main className="no-scrollbar flex-1 overflow-y-auto pb-40">
           {tab === "perfil" ? (
-            <Profile onShowCard={() => setMembershipOpen(true)} />
+            <Profile onShowCard={() => setMembershipOpen(true)} onShowAuth={() => setAuthOpen(true)} />
           ) : tab === "pedidos" ? (
             <Orders ordered={ordered} />
           ) : (
@@ -304,6 +306,8 @@ function App() {
         {boxOpen && <BoxBuilder onClose={() => setBoxOpen(false)} onAdd={addBox} />}
 
         {membershipOpen && <MembershipCard onClose={() => setMembershipOpen(false)} />}
+
+        {authOpen && <AuthSheet onClose={() => setAuthOpen(false)} />}
       </div>
     </div>
   );
@@ -463,7 +467,7 @@ function Orders({ ordered }: { ordered: boolean }) {
   );
 }
 
-function Profile({ onShowCard }: { onShowCard: () => void }) {
+function Profile({ onShowCard, onShowAuth }: { onShowCard: () => void; onShowAuth: () => void }) {
   return (
     <div className="px-5 pt-8">
       <div className="flex items-center gap-4">
@@ -474,7 +478,15 @@ function Profile({ onShowCard }: { onShowCard: () => void }) {
         </div>
       </div>
 
-      <section aria-label="Resumen de Chikichobs Club" className="mt-7 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
+      <button
+        onClick={onShowAuth}
+        className="mt-5 flex w-full items-center justify-between rounded-2xl bg-secondary px-5 py-4 font-bold text-secondary-foreground"
+      >
+        <span className="flex items-center gap-2"><User className="size-5" /> Iniciar sesión o crear cuenta</span>
+        <ChevronRight className="size-5" />
+      </button>
+
+      <section aria-label="Resumen de Chikichobs Club" className="mt-5 overflow-hidden rounded-[2rem] bg-primary text-primary-foreground shadow-card">
         <div className="p-5">
           <div className="flex items-center justify-between">
             <p className="font-sans text-xl font-semibold">Chikichobs Club</p>

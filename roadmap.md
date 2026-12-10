@@ -14,3 +14,6 @@
 - [x] Agregar el apartado «Arma tu caja» con cupcakes, galletas y donas.
 - [x] Permitir cajas de 4, 6, 9 o 12 piezas y mostrar cómo se llenan al seleccionar.
 - [x] Agregar la caja completa al carrito y probar el flujo en la vista previa.
+
+- [x] Crear desde Perfil una pantalla de inicio de sesión y registro solo de diseño.
+- [x] Probar las pestañas, los campos y el aviso de que no se guardan datos.
