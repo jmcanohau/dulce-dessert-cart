@@ -10,3 +10,7 @@
 - [x] Actualizar el icono de la pestaña con la inicial del logo.
 
 - [x] Pago en 4 pasos: carrito con cupón, entrega, método de pago y resumen con nota, más animación de confirmación.
+
+- [x] Agregar el apartado «Arma tu caja» con cupcakes, galletas y donas.
+- [x] Permitir cajas de 4, 6, 9 o 12 piezas y mostrar cómo se llenan al seleccionar.
+- [x] Agregar la caja completa al carrito y probar el flujo en la vista previa.

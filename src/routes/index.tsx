@@ -9,8 +9,10 @@ import {
   type Category, type OptionGroup, type Product, type Selection,
 } from "@/lib/menu";
 import { Checkout } from "@/components/Checkout";
+import { BoxBuilder } from "@/components/BoxBuilder";
+import type { BuiltBox } from "@/lib/box";
 
-type Line = { key: string; product: Product; sel: Selection; qty: number };
+type Line = { key: string; product: Product; sel: Selection; qty: number; detail?: string };
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +42,7 @@ function App() {
   const [ordered, setOrdered] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
   const [membershipOpen, setMembershipOpen] = useState(false);
+  const [boxOpen, setBoxOpen] = useState(false);
 
   const items = cart.map((l) => ({ ...l, price: unitPrice(l.product, l.sel) }));
   const totals = cartTotals(items);
@@ -54,6 +57,25 @@ function App() {
     });
   const changeQty = (key: string, n: number) =>
     setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: l.qty + n } : l)).filter((l) => l.qty > 0));
+  const addBox = (box: BuiltBox) => {
+    const key = `caja-${box.size}-${box.summary}`;
+    const product: Product = {
+      id: `caja-${box.size}`,
+      name: `Caja de ${box.size} piezas`,
+      description: box.summary,
+      price: box.total,
+      image: "",
+      category: "Pasteles",
+      rating: 5,
+      time: "25-35 min",
+    };
+    setCart((current) => {
+      const found = current.find((line) => line.key === key);
+      if (found) return current.map((line) => (line.key === key ? { ...line, qty: line.qty + 1 } : line));
+      return [...current, { key, product, sel: {}, qty: 1, detail: box.summary }];
+    });
+    setBoxOpen(false);
+  };
   const quickAdd = (p: Product) => (p.options?.length ? setSelected(p) : addLine(p, {}, 1));
   const toggleFav = (id: string) => setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
@@ -114,6 +136,29 @@ function App() {
                   </div>
                   <span className="text-4xl">🧁</span>
                 </div>
+              )}
+
+              {tab === "inicio" && (
+                <section className="mx-5 mt-4 overflow-hidden rounded-3xl bg-primary text-primary-foreground shadow-card">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-5">
+                    <div>
+                      <p className="text-xs font-bold tracking-widest uppercase opacity-75">Tu antojo, tus reglas</p>
+                      <h2 className="mt-1 text-xl font-bold">Arma tu caja</h2>
+                      <p className="mt-1 text-sm opacity-80">Cupcakes, galletas y donas. Elige 4, 6, 9 o 12 piezas.</p>
+                      <button
+                        onClick={() => setBoxOpen(true)}
+                        className="mt-4 flex items-center gap-1 rounded-xl bg-card px-4 py-2.5 text-sm font-bold text-primary"
+                      >
+                        Empezar mi caja <ChevronRight className="size-4" />
+                      </button>
+                    </div>
+                    <div className="grid rotate-3 grid-cols-2 gap-1.5 rounded-2xl border-4 border-primary-foreground/70 bg-card p-2 shadow-card">
+                      {["🧁", "🍩", "🍪", "🧁"].map((emoji, index) => (
+                        <span key={index} className="grid size-9 place-items-center rounded-lg bg-muted text-xl" aria-hidden="true">{emoji}</span>
+                      ))}
+                    </div>
+                  </div>
+                </section>
               )}
 
               <div className="no-scrollbar mt-5 flex gap-3 overflow-x-auto px-5">
@@ -223,16 +268,20 @@ function App() {
         {cartOpen && (
           <Sheet onClose={() => setCartOpen(false)}>
             <Checkout
-              items={items.map((i) => ({ key: i.key, name: i.product.name, detail: selectionLabel(i.product, i.sel), price: i.price, qty: i.qty }))}
+              items={items.map((i) => ({ key: i.key, name: i.product.name, detail: i.detail ?? selectionLabel(i.product, i.sel), price: i.price, qty: i.qty }))}
               cartList={
               <ul className="space-y-3">
                 {items.map((i) => (
                   <li key={i.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                    <img src={i.product.image} alt="" className="size-14 rounded-2xl object-cover" />
+                    {i.product.image ? (
+                      <img src={i.product.image} alt="" className="size-14 rounded-2xl object-cover" />
+                    ) : (
+                      <span className="grid size-14 place-items-center rounded-2xl bg-muted text-2xl" aria-hidden="true">🧁</span>
+                    )}
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{i.product.name}</p>
-                      {selectionLabel(i.product, i.sel) && (
-                        <p className="truncate text-xs text-muted-foreground">{selectionLabel(i.product, i.sel)}</p>
+                      {(i.detail || selectionLabel(i.product, i.sel)) && (
+                        <p className="line-clamp-2 text-xs text-muted-foreground">{i.detail ?? selectionLabel(i.product, i.sel)}</p>
                       )}
                       <p className="text-sm text-muted-foreground">{money(i.price * i.qty)}</p>
                     </div>
@@ -251,6 +300,8 @@ function App() {
             />
           </Sheet>
         )}
+
+        {boxOpen && <BoxBuilder onClose={() => setBoxOpen(false)} onAdd={addBox} />}
 
         {membershipOpen && <MembershipCard onClose={() => setMembershipOpen(false)} />}
       </div>
